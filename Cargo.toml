@@ -1,0 +1,63 @@
+[package]
+name = "sticky"
+version = "0.3.0"
+edition = "2021"
+description = "A Windows utility to toggle Always-On-Top via a global hotkey, with visible border overlays and an options panel."
+license = "MIT"
+
+[dependencies]
+# `windows-sys` gives us thin, zero-cost FFI bindings to the Win32 API.
+# Everything in `src/platform/` is built on this crate; no other code touches
+# `windows-sys` directly.
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_HiDpi",
+] }
+
+# Lightweight logging facade + simple env-driven backend.
+log = "0.4"
+env_logger = "0.11"
+
+# Error handling that keeps `?` ergonomic without leaking implementation
+# details into upper layers.
+thiserror = "1"
+
+# --- Configuration / Options panel -----------------------------------------
+#
+# The options panel is built with `eframe` (the standalone egui app shell).
+# egui is an immediate-mode GUI: every frame the entire UI is rebuilt from
+# the current state, which makes it a great fit for a thin, always-in-sync
+# settings window. It runs on its OWN thread (the OS-mandated UI thread on
+# Windows) while the Win32 hotkey + overlay logic continues on a background
+# thread. The two share an `Arc<RwLock<Config>>`.
+#
+# Default features only — we explicitly do NOT need wgpu's full backend list
+# or persistence; the small `glow` GL backend is enough for a settings window.
+eframe = { version = "0.27", default-features = false, features = [
+    "default_fonts",
+    "glow",
+] }
+
+# Serde + JSON for `config.json`. JSON (vs TOML) keeps the format trivially
+# round-trippable from the egui form without any custom serializer code.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Discover the user's `%APPDATA%` location in a portable way.
+directories = "5"
+
+# File-system watcher so changes made by editing the JSON externally are
+# also picked up live. Internal egui edits go through the same shared state
+# directly and don't depend on the watcher.
+notify = "6"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
