@@ -149,32 +149,6 @@ MIT
 
 ---
 
-## Changelog
-
-### 0.2.0 — Bug-fix & refactor pass
-
-- **Correct null-pointer usage** for every Win32 call that takes an `HWND`,
-  `HMENU`, `HICON`, `HCURSOR`, `HBRUSH`, or `PCWSTR`. Replaced literal `0`
-  arguments with `std::ptr::null_mut()` / `std::ptr::null()` so the code
-  matches the pointer-typed handles introduced in `windows-sys` 0.59.
-- **Overlay tracking actually works.** Added a thread-level `SetTimer`
-  (~30 ms) that posts `WM_TIMER` into the message queue. The controller
-  calls `StateManager::refresh` on every tick, which calls `GetWindowRect`
-  and `SetWindowPos` for each tracked overlay. No busy-wait —
-  `GetMessageW` still blocks between ticks.
-- **Auto-cleanup** when a tracked window is **closed** *or* **minimized**:
-  the overlay is destroyed, the topmost flag is cleared (when the window
-  still exists), and the entry is dropped from the registry. The user can
-  re-pin a restored window with the hotkey.
-- **`PaintScope::client_rect`** now calls `GetClientRect` instead of reading
-  `PAINTSTRUCT::rcPaint`, so the body fill + border cover the whole overlay
-  even during partial invalidations (e.g. mid-resize).
-- **`HwndKey`** newtype gives the `HashMap` a stable, hashable key without
-  storing raw pointers as map keys.
-- **Rejected at pin-time:** dead, hidden, and minimized foreground windows.
-- **No `unwrap()` on Win32 results** — all failures are routed through
-  `Win32Result` and logged, never panicked on.
-
 ### 0.3.0 — Options panel
 
 - New **Options window** (egui via `eframe`) with live preview:
